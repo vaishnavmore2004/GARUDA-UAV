@@ -285,3 +285,14 @@ No project-wide open-source license has been selected yet. The maintainers shoul
 Contributors
 GARUDA UAV development team. Contributors can add their names, roles and GitHub profiles here once confirmed.
 Project status: Working development prototype, prepared for continued team development. The repository is intended to contain source files rather than a packaged application.
+
+### UAV Camera Snapshot System
+
+- Press `P` to capture the onboard camera frame.
+- Automatically saves snapshots in PNG format.
+- Generates unique timestamp-based filenames.
+- Stores images in Unity's persistent data directory
+  under `GARUDA_Captures`.
+- Displays the saved image path in the Unity Console.
+- Supports capture in third-person camera preview mode.
+- No additional dependencies or UI panels required.
