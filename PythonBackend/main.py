@@ -1,82 +1,135 @@
 
-from fastapi import FastAPI, UploadFile, File
-from fastapi import HTTPException
-
+from fastapi import FastAPI, UploadFile, File, HTTPException
+from datetime import datetime
 import cv2
 import numpy as np
+import sqlite3
 
-from datetime import datetime
 from vision_engine import VisionEngine
+from database import initialize_database
+from database_api import router as database_router
 
+
+# ==========================================
+# GARUDA UAV BACKEND INITIALIZATION
+# ==========================================
 
 app = FastAPI(
-    title="GARUDA AI Backend",
-    description="Unity UAV Computer Vision Simulation",
-    version="2.0.0"
+    title="GARUDA UAV Backend",
+    description="UAV Simulation, Computer Vision and Database Management",
+    version="3.0.0"
 )
+
+
+# ==========================================
+# INITIALIZE VISION ENGINE
+# ==========================================
 
 vision = VisionEngine()
 
 
+# ==========================================
+# INITIALIZE SQLITE DATABASE
+# ==========================================
+
+initialize_database()
+
+
+# ==========================================
+# REGISTER DATABASE API ROUTER
+# ==========================================
+
+app.include_router(database_router)
+
+
+# ==========================================
+# ROOT ENDPOINT
+# ==========================================
+
 @app.get("/")
-def home():
+def root():
 
     return {
-        "project": "GARUDA AI",
-        "status": "ONLINE",
-        "backend": "Python FastAPI",
-        "opencv_version": cv2.__version__,
-        "vision_engine": "ACTIVE"
+        "project": "GARUDA UAV",
+        "version": "3.0.0",
+        "status": "online",
+        "message": "GARUDA Backend is operational",
+        "modules": {
+            "computer_vision": "enabled",
+            "database": "enabled",
+            "snapshot_storage": "enabled",
+            "snapshot_retrieval": "enabled"
+        }
     }
 
 
+# ==========================================
+# HEALTH CHECK ENDPOINT
+# ==========================================
+
 @app.get("/health")
-def health_check():
+def health():
 
     return {
         "status": "healthy",
-        "opencv": cv2.__version__,
-        "numpy": np.__version__,
+        "service": "GARUDA Backend",
         "timestamp": datetime.now().isoformat()
     }
 
+
+# ==========================================
+# SYSTEM INFORMATION ENDPOINT
+# ==========================================
 
 @app.get("/system")
 def system_information():
 
     return {
-        "project": "GARUDA",
-        "version": "2.0.0",
-        "environment": "Unity 3D",
-        "camera": "Virtual UAV Camera",
-        "processing_engine": "OpenCV",
-        "face_detection": "ACTIVE",
-        "identity_mode": "Simulated avatar identity"
+        "project": "GARUDA UAV",
+        "backend_version": "3.0.0",
+        "backend_framework": "FastAPI",
+        "opencv_version": cv2.__version__,
+        "numpy_version": np.__version__,
+        "database_engine": "SQLite",
+        "sqlite_version": sqlite3.sqlite_version,
+        "image_storage": "BLOB",
+        "status": "operational"
     }
 
 
+# ==========================================
+# COMPUTER VISION DETECTION ENDPOINT
+# ==========================================
+
 @app.post("/detect")
-async def detect_faces(
-    file: UploadFile = File(...)
-):
+async def detect(file: UploadFile = File(...)):
 
-    image_bytes = await file.read(
-        5 * 1024 * 1024 + 1
-    )
-
-    if len(image_bytes) > 5 * 1024 * 1024:
-        raise HTTPException(
-            status_code=413,
-            detail="Image exceeds 5 MB limit"
-        )
+    MAX_FILE_SIZE = 5 * 1024 * 1024
 
     try:
 
-        result = vision.process_image(
-            image_bytes
-        )
+        image_bytes = await file.read(MAX_FILE_SIZE + 1)
+
+        if not image_bytes:
+
+            raise HTTPException(
+                status_code=400,
+                detail="Empty image file"
+            )
+
+        if len(image_bytes) > MAX_FILE_SIZE:
+
+            raise HTTPException(
+                status_code=413,
+                detail="Image exceeds the maximum size of 5 MB"
+            )
+
+        result = vision.process_image(image_bytes)
 
         return result
+
+    except HTTPException:
+        raise
 
     except ValueError as error:
 
@@ -84,3 +137,14 @@ async def detect_faces(
             status_code=400,
             detail=str(error)
         )
+
+    except Exception:
+
+        raise HTTPException(
+            status_code=500,
+            detail="Image processing failed"
+        )
+
+    finally:
+
+        await file.close()

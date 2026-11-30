@@ -47,3 +47,23 @@ desktop.ini
 
 # Generated runtime data
 GARUDA_Logs/
+
+# GARUDA runtime database
+PythonBackend/data/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Retrieved simulation images
+PythonBackend/retrieved_captures/
+
+# Python runtime files
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Credentials
+.env
+.env.*
